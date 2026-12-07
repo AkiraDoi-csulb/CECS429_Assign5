@@ -1,8 +1,12 @@
-import math
+import math      # for math.sqrt()
 import re
+
+import time      # for time.perf_counter(), this is used to measure how long adding words takes
 
 import chromadb
 import numpy as np
+
+
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -13,16 +17,39 @@ CUSTOM_COLLECTION = "ny_article_bag_of_letters"
 CITIES_TRAIN_PATH = "train"
 CITIES_VAL_PATH = "val"
 CITIES_COLLECTION = "cities"
+# set words to use
 MAX_WORDS = 2000 # optionally consider using this to cap execution time
 MAX_CITIES = 100  # optionally consider using this to cap execution time
 
+# prepare the our chosen query, this is used in every search
+QUERY_TEXT = "financial"
+# QUERY_TEXT = "money"
 
 # ---------------------------------------------------------------------------
 # Part 0: Loading and tokenizing the New York Times article
 def load_vocabulary(path=ARTICLE_PATH, max_words=MAX_WORDS):
     """Return up to max_words unique lowercase words from the article."""
+    # read to loads all of the unique words in the file as a list, in the order they first appear. 
+    # (errors="ignore" skips strange chara instead of crash)
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        text = f.read()
     return
 
+    # words we've already add
+    already_add = set()
+    # save unique words in order
+    vocab = []
+
+    # lowercase each word and split on whitespace, but do not strip punctuation
+    for token in text.lower().split():
+        if token not in already_add:   # check if this word is first or not
+            already_add.add(token)     # add it to the list
+            vocab.append(token)   # keep it in order
+            # break if it is over the limit
+            if max_words is not None and len(vocab) >= max_words:
+                break
+    # return only the first max_words unique words
+    return vocab
 
 # ---------------------------------------------------------------------------
 # Part 1: ChromaDB (default embedder)
