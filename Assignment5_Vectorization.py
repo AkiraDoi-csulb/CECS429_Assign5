@@ -33,7 +33,6 @@ def load_vocabulary(path=ARTICLE_PATH, max_words=MAX_WORDS):
     # (errors="ignore" skips strange chara instead of crash)
     with open(path, encoding="utf-8", errors="ignore") as f:
         text = f.read()
-    return
 
     # words we've already add
     already_add = set()
@@ -55,22 +54,40 @@ def load_vocabulary(path=ARTICLE_PATH, max_words=MAX_WORDS):
 # Part 1: ChromaDB (default embedder)
 def get_client():
     """Return an in-memory ChromaDB client (chromadb.EphemeralClient)."""
-    return
+    return chromadb.EphemeralClient()
 
 
 def create_collection(client, name, embedding_function=None):
     """Create and return a collection called name."""
-    return
+    # remove old collections with the same name
+    try:
+        client.delete_collection(name)
+    except Exception:
+        pass
+    #  leaving out the embedding_function argument and passing embedding_function=None 
+    if embedding_function is None:
+        # no argument, chromadb uses default embed
+        return client.create_collection(name=name)
+    return client.create_collection(name=name, embedding_function=embedding_function)
 
 
 def add_words(collection, words):
     """Add each word to the collection with ids "word_0", "word_1", etc."""
+    # ChromaDB limits how many items a single add() call can take, so add the words in batches
+    batch_size = collection._client.get_max_batch_size()
+    for start in range(0, len(words), batch_size):
+        batch = words[start:start + batch_size]   # next chunk of words
+        # ids = unique words, documents = the text chroma turns into vectors with its embedder.
+        collection.add(ids=batch, documents=batch)
     return
 
 
 def chroma_search(collection, query_text, k):
     """Return the k nearest words to query_text using Chroma's own search."""
-    return
+    # uses ChromaDB’s library functions to find the k nearest neighbors of query_text
+    results = collection.query(query_texts=[query_text], n_results=k)
+    # zip() make pairs, so we can make pair words with distance 
+    return list(zip(results["documents"][0], results["distances"][0]))
 
 
 # ---------------------------------------------------------------------------
@@ -115,6 +132,43 @@ def ranked_retrieval(query_text, data_vectors, embedding_function, k):
 # Main for demo prints here
 def main():
     """Summary of the different parts, print each step to show output in your video"""
+    # we will see the following number of the neighbers
+    k = 10  
+    #  state our chosen query_text and your ChromaDB version
+    print("Basic information:\n")
+    print(f"Query text: {QUERY_TEXT}")
+    print(f"ChromaDB version: {chromadb.__version__}")
+    
+    # Part 0: Processing the NYT article
+    print("\n")
+    print("Part 0: Processing the NYT article")
+    words = load_vocabulary(ARTICLE_PATH, MAX_WORDS)
+    print(f"Loaded {len(words)} unique words.")
+    print("\n")
+    print(f"First 15: {words[:15]}")
+
+    # Part 1: Using ChromaDB
+    print("\n")
+    print("Part 1: Using ChromaDB")
+    client = get_client()
+    print(f"Max batch size: {client.get_max_batch_size()}")
+    # check without specifying an embedding function
+    default_collection = create_collection(client, DEFAULT_COLLECTION)
+    print(f"Default collection embedder: ")
+    print(f"{default_collection._embedding_function.__class__.__name__}")
+    # check the time of "ChromaDB converts the words into vectors using its own embedding function."
+    start = time.perf_counter()
+    add_words(default_collection, words)
+    default_add_time = time.perf_counter() - start
+    print(f"Added {default_collection.count()} words in {default_add_time:.3f}s")
+    # print the k nearest neighbors are the k vectors closest to the query, ranked by distance. 
+    print_results(f"chroma_search, k={k}:", 
+                    chroma_search(default_collection, QUERY_TEXT, k))
+
+
+
+
+
     return
 
 
