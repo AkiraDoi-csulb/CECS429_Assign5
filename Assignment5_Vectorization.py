@@ -99,6 +99,7 @@ class BagOfLetters(chromadb.EmbeddingFunction):
 
     def __init__(self):
         """Intentionally left blank, no action needed here"""
+        # make blank from the instruction
         pass
 
     def __call__(self, input):
@@ -160,7 +161,7 @@ def main():
     print(f"Max batch size: {client.get_max_batch_size()}")
     # check without specifying an embedding function
     default_collection = create_collection(client, DEFAULT_COLLECTION)
-    print(f"Default collection embedder: ", f"{default_collection._embedding_function.__class__.__name__}")
+    print(f"Default embedding function: ", f"{default_collection._embedding_function.__class__.__name__}")
     # check the time of "ChromaDB converts the words into vectors using its own embedding function."
     start = time.perf_counter()
     add_words(default_collection, words)
