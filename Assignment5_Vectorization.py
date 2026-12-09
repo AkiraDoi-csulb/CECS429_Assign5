@@ -66,7 +66,7 @@ def create_collection(client, name, embedding_function=None):
         pass
     #  leaving out the embedding_function argument and passing embedding_function=None 
     if embedding_function is None:
-        # no argument, chromadb uses default embed
+        # no argument, chromadb uses default embedding function
         return client.create_collection(name=name)
     return client.create_collection(name=name, embedding_function=embedding_function)
 
@@ -104,6 +104,8 @@ class BagOfLetters(chromadb.EmbeddingFunction):
 
     def __call__(self, input):
         """ Return one 26-dimension vector for each string in input"""
+        embedding = []
+
         return
 
     @staticmethod
