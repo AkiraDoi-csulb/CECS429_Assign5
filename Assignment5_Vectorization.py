@@ -22,8 +22,8 @@ MAX_WORDS = 2000 # optionally consider using this to cap execution time
 MAX_CITIES = 100  # optionally consider using this to cap execution time
 
 # prepare the our chosen query, this is used in every search
-QUERY_TEXT = "financial"
-# QUERY_TEXT = "money"
+# QUERY_TEXT = "financial"
+QUERY_TEXT = "money"
 
 # ---------------------------------------------------------------------------
 # Part 0: Loading and tokenizing the New York Times article
@@ -130,13 +130,20 @@ def ranked_retrieval(query_text, data_vectors, embedding_function, k):
 
 # ---------------------------------------------------------------------------
 # Main for demo prints here
+
+# Print a table of (word, distance).
+def print_results(title, results):
+    print(f"\n{title}")
+    for rank, (word, distance) in enumerate(results, start=1):
+        print(f"  {rank:2}. {word:<25} {distance:.2f}")
+
 def main():
     """Summary of the different parts, print each step to show output in your video"""
     # we will see the following number of the neighbers
-    k = 10  
+    k = 5 
     #  state our chosen query_text and your ChromaDB version
     print("Basic information:\n")
-    print(f"Query text: {QUERY_TEXT}")
+    print(f"Query text      : {QUERY_TEXT}")
     print(f"ChromaDB version: {chromadb.__version__}")
     
     # Part 0: Processing the NYT article
@@ -144,7 +151,6 @@ def main():
     print("Part 0: Processing the NYT article")
     words = load_vocabulary(ARTICLE_PATH, MAX_WORDS)
     print(f"Loaded {len(words)} unique words.")
-    print("\n")
     print(f"First 15: {words[:15]}")
 
     # Part 1: Using ChromaDB
@@ -154,8 +160,7 @@ def main():
     print(f"Max batch size: {client.get_max_batch_size()}")
     # check without specifying an embedding function
     default_collection = create_collection(client, DEFAULT_COLLECTION)
-    print(f"Default collection embedder: ")
-    print(f"{default_collection._embedding_function.__class__.__name__}")
+    print(f"Default collection embedder: ", f"{default_collection._embedding_function.__class__.__name__}")
     # check the time of "ChromaDB converts the words into vectors using its own embedding function."
     start = time.perf_counter()
     add_words(default_collection, words)
@@ -164,11 +169,6 @@ def main():
     # print the k nearest neighbors are the k vectors closest to the query, ranked by distance. 
     print_results(f"chroma_search, k={k}:", 
                     chroma_search(default_collection, QUERY_TEXT, k))
-
-
-
-
-
     return
 
 
