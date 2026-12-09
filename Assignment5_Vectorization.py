@@ -105,6 +105,9 @@ class BagOfLetters(chromadb.EmbeddingFunction):
     def __call__(self, input):
         """ Return one 26-dimension vector for each string in input"""
         embedding = []
+        # It takes a list of texts and returns, for each text, a 26-dimension vector of its letter counts
+        #for text in input:
+            # input means that words list
 
         return
 
@@ -145,7 +148,7 @@ def main():
     # we will see the following number of the neighbers
     k = 5 
     #  state our chosen query_text and your ChromaDB version
-    print("Basic information:\n")
+    print("Basic information:")
     print(f"Query text      : {QUERY_TEXT}")
     print(f"ChromaDB version: {chromadb.__version__}")
     
