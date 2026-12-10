@@ -201,7 +201,8 @@ def main():
     # print the k nearest neighbors are the k vectors closest to the query, ranked by distance. 
     print_table(f"chroma_search, k={k}:", 
                     chroma_search(default_collection, QUERY_TEXT, k))
-
+    
+    print("\n")
     # Part 2: Embedding Function
     # BagOfLetters
     print("Part 2: Embedding Function")
@@ -233,7 +234,7 @@ def main():
         print_table(f"Test words '{test_word}' with BagOfLetters:",
                     chroma_search(BOL_collection, test_word, 5))
     
-
+    print("\n")
     # Part 3: Search Function
     print("Part 3: Search Function")
     # check the distance functions
@@ -255,11 +256,13 @@ def main():
     print_table(f"ranked_retrieval (squared_l2_distance), k={k}:",
             [(documents[i], d) for i, d in L2])
     # calculates the cosine distance between two vectors to compare
+    # they calculate the angle, not length
     cosine = ranked_retrieval(QUERY_TEXT, vectors, embedder, k,
                            distance_function=cosine_distance)
     print_table(f"ranked_retrieval (cosine_distance), k={k}:",
             [(documents[i], d) for i, d in cosine])
 
+    # ChromaDB does not compare the query against every stored vector. 
     # Look up how its index (HNSW) finds neighbors, and consider how ties are ordered.
     print_table(f"chroma_search (BagOfLetter, HNSW), k={k}:",
             chroma_search(BOL_collection, QUERY_TEXT,k))
