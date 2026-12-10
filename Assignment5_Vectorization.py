@@ -114,8 +114,6 @@ class BagOfLetters(chromadb.EmbeddingFunction):
                     if 0 <= index < 26: 
                         vector[index] += 1
             embedding.append(vector)
-        #for text in input:
-            # input means that words list
 
         return embedding
 
@@ -235,17 +233,37 @@ def main():
         print_table(f"Test words '{test_word}' with BagOfLetters:",
                     chroma_search(BOL_collection, test_word, 5))
     
+
     # Part 3: Search Function
     print("Part 3: Search Function")
     # check the distance functions
+    # check the squared L2 distance between two vectors
     print(f"squared_l2_distance([0, 0], [3, 4]) = {squared_l2_distance([0, 0], [3, 4])}")
+    # check the cosine distance between two vectors
     print(f"cosine_distance([1, 0], [0, 1]) = {cosine_distance([1, 0], [0, 1])}")
     print(f"cosine_distance([1, 0], [1, 1]) = {cosine_distance([1, 0], [1, 1])}")
 
+    # pulls all of the vectors and their associated documents (words) from ChromaDB, as two lists in the same order (3-1)
+    vectors, documents = load_all_vectors(BOL_collection)
+    # letters are 1-26
+    print(f"Loaded {len(vectors)} vectors of letters {len(vectors[0])}")
+
+    # calculates the squared L2 distance between two vectors with squared_l2_distance
+    # default is set as squared_l2_distance
+    L2 = ranked_retrieval(QUERY_TEXT, vectors, embedder, k)
+    # return the word + distance
+    print_table(f"ranked_retrieval (squared_l2_distance), k={k}:",
+            [(documents[i], d) for i, d in L2])
+    # calculates the cosine distance between two vectors to compare
+    cosine = ranked_retrieval(QUERY_TEXT, vectors, embedder, k,
+                           distance_function=cosine_distance)
+    print_table(f"ranked_retrieval (cosine_distance), k={k}:",
+            [(documents[i], d) for i, d in cosine])
+
+    # Look up how its index (HNSW) finds neighbors, and consider how ties are ordered.
+    print_table(f"chroma_search (BagOfLetter, HNSW), k={k}:",
+            chroma_search(BOL_collection, QUERY_TEXT,k))
     return
-
-
-
 
 if __name__ == "__main__":
     main()
