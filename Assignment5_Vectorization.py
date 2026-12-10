@@ -106,10 +106,18 @@ class BagOfLetters(chromadb.EmbeddingFunction):
         """ Return one 26-dimension vector for each string in input"""
         embedding = []
         # It takes a list of texts and returns, for each text, a 26-dimension vector of its letter counts
+        for i in range(len(input)):
+            vector = [0] * 26
+            for letter in input[i]:
+                if letter.isalpha():
+                    index = ord(letter.lower()) - ord('a')
+                    if 0 <= index < 26: 
+                        vector[index] += 1
+            embedding.append(vector)
         #for text in input:
             # input means that words list
 
-        return
+        return embedding
 
     @staticmethod
     def name():
@@ -121,17 +129,23 @@ class BagOfLetters(chromadb.EmbeddingFunction):
 def load_all_vectors(collection):
     """Pull all of the collection's vectors out of ChromaDB.
     """
+    for i in range(0, collection.count(), collection._client.get_max_batch_size()):
+        batch = collection.get(ids=collection.get()["ids"][i:i + collection._client.get_max_batch_size()])
+        for vector in batch["embeddings"]:
+            yield vector
     return
 
 
 def squared_l2_distance(vector_a, vector_b):
     """Return the squared L2 distance between two vectors."""
-    return
+    return sum((a - b) ** 2 for a, b in zip(vector_a, vector_b))
 
 
 def ranked_retrieval(query_text, data_vectors, embedding_function, k):
     """Return the k closest rows of data_vectors as (row, distance), closest first."""
-    return
+    query_vector = embedding_function([query_text])[0]
+    distances = [(i, squared_l2_distance(query_vector, vector)) for i, vector in enumerate(data_vectors)]
+    return sorted(distances, key=lambda x: x[1])[:k]
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +189,13 @@ def main():
     # print the k nearest neighbors are the k vectors closest to the query, ranked by distance. 
     print_results(f"chroma_search, k={k}:", 
                     chroma_search(default_collection, QUERY_TEXT, k))
+
+
+    
+
     return
+
+
 
 
 if __name__ == "__main__":
