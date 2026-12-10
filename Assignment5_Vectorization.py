@@ -129,30 +129,44 @@ class BagOfLetters(chromadb.EmbeddingFunction):
 def load_all_vectors(collection):
     """Pull all of the collection's vectors out of ChromaDB.
     """
-    for i in range(0, collection.count(), collection._client.get_max_batch_size()):
-        batch = collection.get(ids=collection.get()["ids"][i:i + collection._client.get_max_batch_size()])
-        for vector in batch["embeddings"]:
-            yield vector
-    return
-
+    # pulls all of the vectors and their associated documents (words) from ChromaDB
+    # collection.get() does not return embeddings unless you ask for them with include.
+    data = collection.get(include=["embeddings", "documents"])
+    vectors = [list(x) for x in data["embeddings"]]
+    documents = list(data["documents"])
+    # vector belong to documents
+    return vectors, documents
 
 def squared_l2_distance(vector_a, vector_b):
     """Return the squared L2 distance between two vectors."""
-    return sum((a - b) ** 2 for a, b in zip(vector_a, vector_b))
+    return float(sum((a - b) ** 2 for a, b in zip(vector_a, vector_b)))
 
-
-def ranked_retrieval(query_text, data_vectors, embedding_function, k):
+# add add an optional distance_function parameter to ranked_retrieval that defaults to squared_l2_distance). 
+def ranked_retrieval(query_text, data_vectors, embedding_function, k , distance_function=squared_l2_distance):
     """Return the k closest rows of data_vectors as (row, distance), closest first."""
     query_vector = embedding_function([query_text])[0]
-    distances = [(i, squared_l2_distance(query_vector, vector)) for i, vector in enumerate(data_vectors)]
+    # distances = [(i, squared_l2_distance(query_vector, vector)) for i, vector in enumerate(data_vectors)]
+    distances = [(i, distance_function(query_vector, vector)) for i, vector in enumerate(data_vectors)]    
     return sorted(distances, key=lambda x: x[1])[:k]
 
+# prepare the function of the cosine similarity for comparing, ranked_retrieval with squared L2 and with cosine distance, compared with chroma_search
+def cosine_distance(vector_a, vector_b):
+    """Return the distance of cosine similarity between two vectors."""
+    # dot product A and B, Numerator
+    dot = sum(a * b for a, b in zip(vector_a, vector_b))   
+    # length each vector, denominator
+    norm_a = math.sqrt(sum(a * a for a in vector_a))        
+    norm_b = math.sqrt(sum(b * b for b in vector_b))       
+    # avoid having a zero denominator. This can be thought of as a word without any letters.
+    if norm_a == 0 or norm_b == 0:
+        return 1.0
+    return float(1 - dot / (norm_a * norm_b))
 
 # ---------------------------------------------------------------------------
 # Main for demo prints here
 
 # Print a table of (word, distance).
-def print_results(title, results):
+def print_table(title, results):
     print(f"\n{title}")
     for rank, (word, distance) in enumerate(results, start=1):
         print(f"  {rank:2}. {word:<25} {distance:.2f}")
@@ -160,7 +174,7 @@ def print_results(title, results):
 def main():
     """Summary of the different parts, print each step to show output in your video"""
     # we will see the following number of the neighbers
-    k = 5 
+    k = 10 
     #  state our chosen query_text and your ChromaDB version
     print("Basic information:")
     print(f"Query text      : {QUERY_TEXT}")
@@ -187,11 +201,46 @@ def main():
     default_add_time = time.perf_counter() - start
     print(f"Added {default_collection.count()} words in {default_add_time:.3f}s")
     # print the k nearest neighbors are the k vectors closest to the query, ranked by distance. 
-    print_results(f"chroma_search, k={k}:", 
+    print_table(f"chroma_search, k={k}:", 
                     chroma_search(default_collection, QUERY_TEXT, k))
 
+    # Part 2: Embedding Function
+    # BagOfLetters
+    print("Part 2: Embedding Function")
+    embedder = BagOfLetters()
+    # use same example with PDF, following words: banana, bandana, fan)
+    for word in ["banana", "bandana", "fan"]:
+        vec = embedder([word])[0]
+        # in the pdf, we will see vectorized num from a, b, d, f, and n. so check it
+        print(f"  {word:<8} a={vec[0]} b={vec[1]} d={vec[3]} f={vec[5]} n={vec[13]}")
+    # prepare the collection for the BagOfLetters
+    BOL_collection = create_collection(client, CUSTOM_COLLECTION, embedder)
+    # check the time of adding words with BOL as step 2a
+    start = time.perf_counter()
+    add_words(BOL_collection, words)
+    BOL_add_time = time.perf_counter() - start
+    print(f"Added {BOL_collection.count()} words in {BOL_add_time:.3f}s")
+    print(f"Default ChromaDB embedding function added it in {default_add_time:.3f}s")
 
+    # apply the same query text in the both collection
+    print_table(f"chroma_search (Default ChromaDB embedding function), k={k}:",
+                chroma_search(default_collection, QUERY_TEXT, k))
+    print_table(f"chroma_search (BagOfLetters), k={k}:",
+                chroma_search(BOL_collection, QUERY_TEXT, k))
+  
+    # Try words that share letters but not meaning, and words that share meaning but not letters.
+    for test_word in ["life", "cash"]:
+        print_table(f"Test words '{test_word}' with Default ChromaDB embedding function:",
+                    chroma_search(default_collection, test_word, 5))
+        print_table(f"Test words '{test_word}' with BagOfLetters:",
+                    chroma_search(BOL_collection, test_word, 5))
     
+    # Part 3: Search Function
+    print("Part 3: Search Function")
+    # check the distance functions
+    print(f"squared_l2_distance([0, 0], [3, 4]) = {squared_l2_distance([0, 0], [3, 4])}")
+    print(f"cosine_distance([1, 0], [0, 1]) = {cosine_distance([1, 0], [0, 1])}")
+    print(f"cosine_distance([1, 0], [1, 1]) = {cosine_distance([1, 0], [1, 1])}")
 
     return
 
