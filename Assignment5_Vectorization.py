@@ -218,7 +218,7 @@ def main():
     start = time.perf_counter()
     add_words(BOL_collection, words)
     BOL_add_time = time.perf_counter() - start
-    print(f"Added {BOL_collection.count()} words in {BOL_add_time:.3f}s")
+    print(f"BagOfLetters added {BOL_collection.count()} words in {BOL_add_time:.3f}s")
     print(f"Default ChromaDB embedding function added it in {default_add_time:.3f}s")
 
     # apply the same query text in the both collection
